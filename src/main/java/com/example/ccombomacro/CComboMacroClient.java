@@ -1,3 +1,4 @@
+
 package com.example.ccombomacro;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -14,15 +15,12 @@ public class CComboMacroClient implements ClientModInitializer {
     private static boolean fullbrightEnabled = false;
     private static double previousGamma = 0.5D;
 
-    // Resolve Q, E and 5 against the player's actual Controls > Key Binds.
-    // This means Q/E work even when the player has rebound hotbar slots.
     private static final int[] HOTBAR_KEY_CODES = {
-            GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_5
+            GLFW.GLFW_KEY_Q,
+            GLFW.GLFW_KEY_E,
+            GLFW.GLFW_KEY_5
     };
 
-    // 3 client ticks per step: one tick to send use, then a short release/
-    // transition window. About 0.45 seconds for all three steps at 20 TPS.
-    // This is a fast client-side cadence, not a promise about server acceptance.
     private static final int TICKS_PER_STEP = 3;
 
     private static boolean running = false;
@@ -46,7 +44,9 @@ public class CComboMacroClient implements ClientModInitializer {
                 "category.ccombomacro"
         ));
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick(client));
+        ClientTickEvents.END_CLIENT_TICK.register(
+                client -> tick(client)
+        );
     }
 
     private static void tick(MinecraftClient client) {
@@ -59,11 +59,11 @@ public class CComboMacroClient implements ClientModInitializer {
             return;
         }
 
-        // Do not run while a GUI (inventory, chest, menu, etc.) is open,
-        // because right-click would interact with the GUI instead of using the item.
         if (client.currentScreen != null) {
             stop(client);
-            while (activateKey.wasPressed()) { /* clear queued presses */ }
+            while (activateKey.wasPressed()) {
+                // Clear queued presses.
+            }
             return;
         }
 
@@ -78,15 +78,16 @@ public class CComboMacroClient implements ClientModInitializer {
         if (!running) return;
 
         tickInStep++;
+
         if (tickInStep == 1) {
-            // Release after one client tick so Minecraft registers one right-click.
             client.options.useKey.setPressed(false);
             useKeyIsDown = false;
         }
 
         if (tickInStep >= TICKS_PER_STEP) {
             step++;
-            if (step >= HOTBAR_SLOTS.length) {
+
+            if (step >= HOTBAR_KEY_CODES.length) {
                 stop(client);
             } else {
                 tickInStep = 0;
@@ -107,9 +108,12 @@ public class CComboMacroClient implements ClientModInitializer {
     }
 
     private static void startStep(MinecraftClient client) {
-        int slot = findHotbarSlotForKey(client, HOTBAR_KEY_CODES[step]);
+        int slot = findHotbarSlotForKey(
+                client,
+                HOTBAR_KEY_CODES[step]
+        );
+
         if (slot < 0) {
-            // The requested key is not currently bound to a hotbar slot.
             stop(client);
             return;
         }
@@ -119,12 +123,21 @@ public class CComboMacroClient implements ClientModInitializer {
         useKeyIsDown = true;
     }
 
-    private static int findHotbarSlotForKey(MinecraftClient client, int keyCode) {
+    private static int findHotbarSlotForKey(
+            MinecraftClient client,
+            int keyCode
+    ) {
+        InputUtil.Key targetKey =
+                InputUtil.Type.KEYSYM.createFromCode(keyCode);
+
         for (int i = 0; i < client.options.hotbarKeys.length; i++) {
-            if (client.options.hotbarKeys[i].getBoundKey().getCode() == keyCode) {
+            KeyBinding binding = client.options.hotbarKeys[i];
+
+            if (binding.matchesKey(targetKey)) {
                 return i;
             }
         }
+
         return -1;
     }
 
@@ -132,6 +145,7 @@ public class CComboMacroClient implements ClientModInitializer {
         if (useKeyIsDown && client != null) {
             client.options.useKey.setPressed(false);
         }
+
         useKeyIsDown = false;
         running = false;
         step = 0;
