@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ccombomacro",
+  "version": "${version}",
+  "name": "Gamma Utility",
+  "description": "Press B for the hotbar combo; press G to toggle fullbright gamma.",
+  "authors": [
+    "You"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.ccombomacro.CComboMacroClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "icon": "assets/ccombomacro/icon.png"
+}
