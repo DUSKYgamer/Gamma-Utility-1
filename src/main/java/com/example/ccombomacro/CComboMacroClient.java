@@ -6,14 +6,22 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.option.KeyBinding.Category;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class CComboMacroClient implements ClientModInitializer {
+
     private static KeyBinding activateKey;
     private static KeyBinding gammaKey;
+
     private static boolean fullbrightEnabled = false;
     private static double previousGamma = 0.5D;
+
+    private static final Category MOD_CATEGORY =
+            Category.create(Identifier.of("ccombomacro", "main"));
 
     private static final int[] HOTBAR_KEY_CODES = {
             GLFW.GLFW_KEY_Q,
@@ -25,24 +33,30 @@ public class CComboMacroClient implements ClientModInitializer {
 
     private static boolean running = false;
     private static boolean useKeyIsDown = false;
+
     private static int step = 0;
     private static int tickInStep = 0;
 
     @Override
     public void onInitializeClient() {
-        activateKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.ccombomacro.activate",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_B,
-                "category.ccombomacro"
-        ));
 
-        gammaKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.ccombomacro.gamma",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_G,
-                "category.ccombomacro"
-        ));
+        activateKey = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding(
+                        "key.ccombomacro.activate",
+                        InputUtil.Type.KEYSYM,
+                        GLFW.GLFW_KEY_B,
+                        MOD_CATEGORY
+                )
+        );
+
+        gammaKey = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding(
+                        "key.ccombomacro.gamma",
+                        InputUtil.Type.KEYSYM,
+                        GLFW.GLFW_KEY_G,
+                        MOD_CATEGORY
+                )
+        );
 
         ClientTickEvents.END_CLIENT_TICK.register(
                 client -> tick(client)
@@ -50,32 +64,40 @@ public class CComboMacroClient implements ClientModInitializer {
     }
 
     private static void tick(MinecraftClient client) {
+
         while (gammaKey.wasPressed()) {
             toggleFullbright(client);
         }
 
-        if (client.player == null || client.interactionManager == null) {
+        if (client.player == null ||
+                client.interactionManager == null) {
             stop(client);
             return;
         }
 
         if (client.currentScreen != null) {
             stop(client);
+
             while (activateKey.wasPressed()) {
                 // Clear queued presses.
             }
+
             return;
         }
 
         if (!running && activateKey.wasPressed()) {
+
             running = true;
             step = 0;
             tickInStep = 0;
+
             startStep(client);
             return;
         }
 
-        if (!running) return;
+        if (!running) {
+            return;
+        }
 
         tickInStep++;
 
@@ -85,6 +107,7 @@ public class CComboMacroClient implements ClientModInitializer {
         }
 
         if (tickInStep >= TICKS_PER_STEP) {
+
             step++;
 
             if (step >= HOTBAR_KEY_CODES.length) {
@@ -97,17 +120,26 @@ public class CComboMacroClient implements ClientModInitializer {
     }
 
     private static void toggleFullbright(MinecraftClient client) {
+
         if (!fullbrightEnabled) {
-            previousGamma = client.options.getGamma().getValue();
+
+            previousGamma =
+                    client.options.getGamma().getValue();
+
             client.options.getGamma().setValue(100.0D);
+
             fullbrightEnabled = true;
+
         } else {
+
             client.options.getGamma().setValue(previousGamma);
+
             fullbrightEnabled = false;
         }
     }
 
     private static void startStep(MinecraftClient client) {
+
         int slot = findHotbarSlotForKey(
                 client,
                 HOTBAR_KEY_CODES[step]
@@ -119,6 +151,7 @@ public class CComboMacroClient implements ClientModInitializer {
         }
 
         client.player.getInventory().setSelectedSlot(slot);
+
         client.options.useKey.setPressed(true);
         useKeyIsDown = true;
     }
@@ -127,11 +160,19 @@ public class CComboMacroClient implements ClientModInitializer {
             MinecraftClient client,
             int keyCode
     ) {
-        InputUtil.Key targetKey =
-                InputUtil.Type.KEYSYM.createFromCode(keyCode);
 
-        for (int i = 0; i < client.options.hotbarKeys.length; i++) {
-            KeyBinding binding = client.options.hotbarKeys[i];
+        KeyInput targetKey = new KeyInput(
+                keyCode,
+                0,
+                0
+        );
+
+        for (int i = 0;
+             i < client.options.hotbarKeys.length;
+             i++) {
+
+            KeyBinding binding =
+                    client.options.hotbarKeys[i];
 
             if (binding.matchesKey(targetKey)) {
                 return i;
@@ -142,12 +183,14 @@ public class CComboMacroClient implements ClientModInitializer {
     }
 
     private static void stop(MinecraftClient client) {
+
         if (useKeyIsDown && client != null) {
             client.options.useKey.setPressed(false);
         }
 
         useKeyIsDown = false;
         running = false;
+
         step = 0;
         tickInStep = 0;
     }
